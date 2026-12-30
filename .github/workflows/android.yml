@@ -5,18 +5,15 @@ on:
   push:
     branches: [main, master]
 
-permissions:
-  contents: read
-
 jobs:
   android:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Récupérer le projet
+      - name: Recuperer le projet
         uses: actions/checkout@v4
 
-      - name: Extraire le projet ZIP
+      - name: Extraire le ZIP
         run: unzip -oq CHEM-IA-COACH-v2.zip -d projet
 
       - name: Installer Java
@@ -25,26 +22,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurer Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Installer les composants Android
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
       - name: Installer Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Compiler l'application
-        run: gradle -p projet :app:assembleDebug --no-daemon
+      - name: Accepter les licences Android
+        run: |
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
 
-      - name: Préparer APK
+      - name: Installer Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Compiler APK
+        run: gradle -p projet :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Preparer APK
         run: |
           mkdir -p livraison
           cp projet/app/build/outputs/apk/debug/app-debug.apk livraison/CHEM-IA-COACH-v2.apk
 
-      - name: Rendre APK téléchargeable
+      - name: Telecharger APK
         uses: actions/upload-artifact@v4
         with:
           name: CHEM-IA-COACH-v2-APK
